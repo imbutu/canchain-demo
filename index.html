@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>餐链 CanChain · 产品Demo</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { background: #1a1a2e; display: flex; justify-content: center; align-items: center; min-height: 100vh; font-family: -apple-system, 'PingFang SC', 'Helvetica Neue', sans-serif; }
+
+  /* 手机外壳 */
+  .phone-shell {
+    width: 390px;
+    height: 844px;
+    background: #111;
+    border-radius: 50px;
+    padding: 12px;
+    box-shadow: 0 0 0 2px #333, 0 30px 80px rgba(0,0,0,0.8), inset 0 0 0 1px #444;
+    position: relative;
+    flex-shrink: 0;
+  }
+  .phone-screen {
+    width: 100%;
+    height: 100%;
+    background: #f5f5f5;
+    border-radius: 40px;
+    overflow: hidden;
+    position: relative;
+  }
+  .notch {
+    position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+    width: 120px; height: 34px; background: #111; border-radius: 0 0 20px 20px; z-index: 100;
+  }
+
+  /* 页面容器 */
+  .page { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #f5f5f5; overflow-y: auto; overflow-x: hidden; display: none; flex-direction: column; }
+  .page.active { display: flex; }
+  .page::-webkit-scrollbar { display: none; }
+
+  /* 状态栏 */
+  .status-bar { height: 44px; background: transparent; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 20px 6px; flex-shrink: 0; font-size: 12px; font-weight: 600; color: #333; }
+  .status-bar.white { color: #fff; }
+  .status-icons { display: flex; gap: 5px; align-items: center; }
+
+  /* 通用组件 */
+  .btn-primary { background: linear-gradient(135deg, #FF6B35, #FF8C42); color: #fff; border: none; border-radius: 25px; padding: 14px 32px; font-size: 16px; font-weight: 600; cursor: pointer; width: 100%; transition: all 0.2s; box-shadow: 0 4px 15px rgba(255,107,53,0.4); }
+  .btn-primary:active { transform: scale(0.97); }
+  .btn-outline { background: transparent; color: #FF6B35; border: 1.5px solid #FF6B35; border-radius: 25px; padding: 12px 28px; font-size: 15px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+  .tag { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+  .tag-orange { background: #FFF0E8; color: #FF6B35; }
+  .tag-green { background: #E8F8F0; color: #27AE60; }
+  .tag-blue { background: #E8F0FF; color: #3B82F6; }
+  .tag-red { background: #FFE8E8; color: #E74C3C; }
+  .tag-gray { background: #F0F0F0; color: #888; }
+
+  /* ===== 启动页 ===== */
+  #page-splash { background: linear-gradient(160deg, #FF6B35 0%, #FF4500 50%, #C0392B 100%); justify-content: center; align-items: center; }
+  .splash-logo { text-align: center; }
+  .splash-icon { width: 90px; height: 90px; background: rgba(255,255,255,0.2); border-radius: 28px; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.3); }
+  .splash-icon svg { width: 50px; height: 50px; }
+  .splash-title { font-size: 36px; font-weight: 800; color: #fff; letter-spacing: 2px; }
+  .splash-sub { font-size: 14px; color: rgba(255,255,255,0.8); margin-top: 8px; letter-spacing: 1px; }
+  .splash-tagline { margin-top: 40px; font-size: 13px; color: rgba(255,255,255,0.7); }
+  .splash-dots { display: flex; gap: 8px; justify-content: center; margin-top: 60px; }
+  .splash-dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,0.4); }
+  .splash-dot.active { background: #fff; width: 24px; border-radius: 4px; }
+
+  /* ===== 首页 ===== */
+  #page-home { background: #f5f5f5; }
+  .home-header { background: linear-gradient(160deg, #FF6B35, #FF4500); padding: 44px 20px 24px; flex-shrink: 0; }
+  .home-header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  .home-logo { font-size: 22px; font-weight: 800; color: #fff; }
+  .home-logo span { font-size: 12px; font-weight: 400; opacity: 0.8; margin-left: 6px; }
+  .home-avatar { width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,0.3); display: flex; align-items: center; justify-content: center; font-size: 16px; cursor: pointer; }
+  .home-search { background: rgba(255,255,255,0.2); border-radius: 25px; padding: 10px 16px; display: flex; align-items: center; gap: 8px; backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.3); cursor: pointer; }
+  .home-search span { color: rgba(255,255,255,0.8); font-size: 14px; }
+  .home-tabs { display: flex; gap: 0; margin-top: 16px; background: rgba(255,255,255,0.15); border-radius: 25px; padding: 3px; }
+  .home-tab { flex: 1; text-align: center; padding: 7px 0; border-radius: 22px; font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.7); cursor: pointer; transition: all 0.2s; }
+  .home-tab.active { background: #fff; color: #FF6B35; }
+
+  .home-body { flex: 1; overflow-y: auto; padding: 16px; }
+  .home-body::-webkit-scrollbar { display: none; }
+
+  /* AI推荐横幅 */
+  .ai-banner { background: linear-gradient(135deg, #667eea, #764ba2); border-radius: 16px; padding: 16px; margin-bottom: 16px; display: flex; align-items: center; gap: 12px; cursor: pointer; }
+  .ai-banner-icon { width: 44px; height: 44px; background: rgba(255,255,255,0.2); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+  .ai-banner-text h4 { color: #fff; font-size: 15px; font-weight: 700; }
+  .ai-banner-text p { color: rgba(255,255,255,0.8); font-size: 12px; margin-top: 3px; }
+  .ai-banner-arrow { margin-left: auto; color: rgba(255,255,255,0.7); font-size: 18px; }
+
+  /* 数据概览 */
+  .stats-row { display: flex; gap: 10px; margin-bottom: 16px; }
+  .stat-card { flex: 1; background: #fff; border-radius: 14px; padding: 14px 12px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+  .stat-num { font-size: 22px; font-weight: 800; color: #FF6B35; }
+  .stat-label { font-size: 11px; color: #999; margin-top: 3px; }
+
+  /* 门店卡片 */
+  .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .section-title { font-size: 16px; font-weight: 700; color: #1a1a1a; }
+  .section-more { font-size: 13px; color: #FF6B35; cursor: pointer; }
+
+  .store-card { background: #fff; border-radius: 16px; margin-bottom: 12px; overflow: hidden; box-shadow: 0 2px 12px rgba(0,0,0,0.06); cursor: pointer; transition: transform 0.15s; }
+  .store-card:active { transform: scale(0.98); }
+  .store-card-img { height: 140px; background: linear-gradient(135deg, #f8a5c2, #f7d794); position: relative; display: flex; align-items: center; justify-content: center; font-size: 48px; }
+  .store-card-img.type2 { background: linear-gradient(135deg, #a8edea, #fed6e3); }
+  .store-card-img.type3 { background: linear-gradient(135deg, #ffecd2, #fcb69f); }
+  .store-card-img.type4 { background: linear-gradient(135deg, #d4fc79, #96e6a1); }
+  .store-card-badge { position: absolute; top: 10px; left: 10px; }
+  .store-card-ai { position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,0.5); color: #fff; font-size: 10px; padding: 3px 8px; border-radius: 10px; backdrop-filter: blur(4px); }
+  .store-card-body { padding: 14px; }
+  .store-card-title { font-size: 16px; font-weight: 700; color: #1a1a1a; margin-bottom: 6px; }
+  .store-card-meta { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+  .store-card-meta span { font-size: 12px; color: #888; }
+  .store-card-meta .dot { width: 3px; height: 3px; border-radius: 50%; background: #ddd; }
+  .store-card-stats { display: flex; gap: 0; background: #f8f8f8; border-radius: 10px; overflow: hidden; margin-bottom: 12px; }
+  .store-stat { flex: 1; padding: 10px 8px; text-align: center; }
+  .store-stat + .store-stat { border-left: 1px solid #eee; }
+  .store-stat-val { font-size: 15px; font-weight: 700; color: #1a1a1a; }
+  .store-stat-key { font-size: 10px; color: #aaa; margin-top: 2px; }
+  .store-card-footer { display: flex; justify-content: space-between; align-items: center; }
+  .store-price { font-size: 20px; font-weight: 800; color: #FF6B35; }
+  .store-price span { font-size: 13px; font-weight: 400; color: #999; }
+  .store-btn { background: linear-gradient(135deg, #FF6B35, #FF8C42); color: #fff; border: none; border-radius: 20px; padding: 8px 18px; font-size: 13px; font-weight: 600; cursor: pointer; }
+
+  /* ===== 门店详情页 ===== */
+  #page-detail { background: #f5f5f5; }
+  .detail-hero { height: 220px; background: linear-gradient(135deg, #f8a5c2, #f7d794); position: relative; display: flex; align-items: center; justify-content: center; font-size: 72px; flex-shrink: 0; }
+  .detail-back { position: absolute; top: 50px; left: 16px; width: 36px; height: 36px; background: rgba(255,255,255,0.9); border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 18px; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+  .detail-share { position: absolute; top: 50px; right: 16px; width: 36px; height: 36px; background: rgba(255,255,255,0.9); border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+  .detail-body { flex: 1; overflow-y: auto; padding: 0 0 100px; }
+  .detail-body::-webkit-scrollbar { display: none; }
+  .detail-main { background: #fff; border-radius: 24px 24px 0 0; margin-top: -20px; padding: 20px; }
+  .detail-title-row { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+  .detail-title { font-size: 20px; font-weight: 800; color: #1a1a1a; flex: 1; }
+  .detail-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+  .detail-location { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #888; margin-bottom: 16px; }
+
+  /* AI估值卡片 */
+  .ai-valuation { background: linear-gradient(135deg, #667eea, #764ba2); border-radius: 16px; padding: 16px; margin-bottom: 16px; }
+  .ai-val-header { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .ai-val-header span { color: #fff; font-size: 14px; font-weight: 700; }
+  .ai-val-badge { background: rgba(255,255,255,0.2); color: #fff; font-size: 10px; padding: 2px 8px; border-radius: 10px; }
+  .ai-val-price { display: flex; align-items: baseline; gap: 6px; margin-bottom: 8px; }
+  .ai-val-price .range { font-size: 26px; font-weight: 800; color: #fff; }
+  .ai-val-price .unit { font-size: 14px; color: rgba(255,255,255,0.8); }
+  .ai-val-factors { display: flex; gap: 8px; flex-wrap: wrap; }
+  .ai-val-factor { background: rgba(255,255,255,0.15); color: rgba(255,255,255,0.9); font-size: 11px; padding: 4px 10px; border-radius: 10px; }
+
+  /* 经营数据 */
+  .data-section { background: #fff; border-radius: 16px; padding: 16px; margin-bottom: 12px; }
+  .data-section-title { font-size: 15px; font-weight: 700; color: #1a1a1a; margin-bottom: 14px; display: flex; align-items: center; gap: 6px; }
+  .data-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .data-item { background: #f8f8f8; border-radius: 12px; padding: 12px; }
+  .data-item-val { font-size: 18px; font-weight: 800; color: #1a1a1a; }
+  .data-item-val.up { color: #27AE60; }
+  .data-item-val.down { color: #E74C3C; }
+  .data-item-key { font-size: 11px; color: #aaa; margin-top: 3px; }
+
+  /* 迷你折线图 */
+  .mini-chart { height: 60px; margin: 12px 0 4px; position: relative; }
+  .chart-bars { display: flex; align-items: flex-end; gap: 4px; height: 100%; }
+  .chart-bar { flex: 1; border-radius: 4px 4px 0 0; background: linear-gradient(to top, #FF6B35, #FF8C42); opacity: 0.8; transition: opacity 0.2s; }
+  .chart-bar:hover { opacity: 1; }
+  .chart-labels { display: flex; justify-content: space-between; font-size: 10px; color: #bbb; margin-top: 4px; }
+
+  /* 商圈分析 */
+  .circle-score { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
+  .score-ring { width: 70px; height: 70px; position: relative; flex-shrink: 0; }
+  .score-ring svg { transform: rotate(-90deg); }
+  .score-ring .score-text { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 20px; font-weight: 800; color: #FF6B35; }
+  .score-detail h4 { font-size: 15px; font-weight: 700; color: #1a1a1a; }
+  .score-detail p { font-size: 12px; color: #888; margin-top: 4px; line-height: 1.5; }
+  .score-items { display: flex; flex-direction: column; gap: 8px; }
+  .score-item { display: flex; align-items: center; gap: 10px; }
+  .score-item-label { font-size: 12px; color: #666; width: 60px; flex-shrink: 0; }
+  .score-bar-wrap { flex: 1; height: 6px; background: #f0f0f0; border-radius: 3px; overflow: hidden; }
+  .score-bar-fill { height: 100%; border-radius: 3px; background: linear-gradient(to right, #FF6B35, #FF8C42); }
+  .score-item-val { font-size: 12px; font-weight: 700; color: #FF6B35; width: 30px; text-align: right; }
+
+  /* 底部操作栏 */
+  .detail-footer { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 390px; background: #fff; padding: 12px 20px 28px; border-top: 1px solid #f0f0f0; display: flex; gap: 12px; z-index: 50; }
+  .detail-footer .btn-fav { width: 48px; height: 48px; border-radius: 50%; background: #f5f5f5; border: none; display: flex; align-items: center; justify-content: center; font-size: 20px; cursor: pointer; flex-shrink: 0; }
+  .detail-footer .btn-contact { flex: 1; background: linear-gradient(135deg, #FF6B35, #FF8C42); color: #fff; border: none; border-radius: 25px; font-size: 16px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 15px rgba(255,107,53,0.4); }
+
+  /* ===== AI匹配页 ===== */
+  #page-ai { background: #f5f5f5; }
+  .ai-header { background: linear-gradient(160deg, #667eea, #764ba2); padding: 44px 20px 28px; flex-shrink: 0; }
+  .ai-header h2 { color: #fff; font-size: 22px; font-weight: 800; margin-bottom: 6px; }
+  .ai-header p { color: rgba(255,255,255,0.8); font-size: 13px; }
+  .ai-body { flex: 1; overflow-y: auto; padding: 16px; }
+  .ai-body::-webkit-scrollbar { display: none; }
+
+  /* 意向设置 */
+  .intent-card { background: #fff; border-radius: 16px; padding: 16px; margin-bottom: 12px; }
+  .intent-title { font-size: 15px; font-weight: 700; color: #1a1a1a; margin-bottom: 14px; }
+  .intent-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #f5f5f5; }
+  .intent-row:last-child { border-bottom: none; }
+  .intent-label { font-size: 14px; color: #555; }
+  .intent-value { font-size: 14px; font-weight: 600; color: #FF6B35; display: flex; align-items: center; gap: 4px; }
+  .intent-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .intent-chip { padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: 500; background: #f5f5f5; color: #666; cursor: pointer; border: 1.5px solid transparent; transition: all 0.2s; }
+  .intent-chip.selected { background: #FFF0E8; color: #FF6B35; border-color: #FF6B35; }
+
+  /* AI匹配结果 */
+  .match-header { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+  .match-header h3 { font-size: 16px; font-weight: 700; color: #1a1a1a; }
+  .match-badge { background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; font-size: 11px; padding: 3px 10px; border-radius: 10px; }
+  .match-card { background: #fff; border-radius: 16px; padding: 14px; margin-bottom: 10px; display: flex; gap: 12px; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.06); transition: transform 0.15s; }
+  .match-card:active { transform: scale(0.98); }
+  .match-card-img { width: 72px; height: 72px; border-radius: 12px; background: linear-gradient(135deg, #f8a5c2, #f7d794); display: flex; align-items: center; justify-content: center; font-size: 32px; flex-shrink: 0; }
+  .match-card-img.t2 { background: linear-gradient(135deg, #a8edea, #fed6e3); }
+  .match-card-img.t3 { background: linear-gradient(135deg, #ffecd2, #fcb69f); }
+  .match-card-body { flex: 1; }
+  .match-card-title { font-size: 15px; font-weight: 700; color: #1a1a1a; margin-bottom: 4px; }
+  .match-card-meta { font-size: 12px; color: #888; margin-bottom: 8px; }
+  .match-score-row { display: flex; align-items: center; gap: 8px; }
+  .match-score-bar { flex: 1; height: 5px; background: #f0f0f0; border-radius: 3px; overflow: hidden; }
+  .match-score-fill { height: 100%; border-radius: 3px; background: linear-gradient(to right, #667eea, #764ba2); }
+  .match-score-val { font-size: 12px; font-weight: 700; color: #667eea; }
+  .match-card-price { font-size: 16px; font-weight: 800; color: #FF6B35; margin-top: 6px; }
+
+  /* ===== 发布页 ===== */
+  #page-publish { background: #f5f5f5; }
+  .publish-header { background: #fff; padding: 50px 20px 16px; border-bottom: 1px solid #f0f0f0; flex-shrink: 0; }
+  .publish-header h2 { font-size: 20px; font-weight: 800; color: #1a1a1a; }
+  .publish-header p { font-size: 13px; color: #888; margin-top: 4px; }
+  .publish-body { flex: 1; overflow-y: auto; padding: 16px; }
+  .publish-body::-webkit-scrollbar { display: none; }
+
+  .form-card { background: #fff; border-radius: 16px; padding: 16px; margin-bottom: 12px; }
+  .form-title { font-size: 15px; font-weight: 700; color: #1a1a1a; margin-bottom: 14px; }
+  .form-row { padding: 12px 0; border-bottom: 1px solid #f5f5f5; display: flex; justify-content: space-between; align-items: center; }
+  .form-row:last-child { border-bottom: none; }
+  .form-label { font-size: 14px; color: #333; }
+  .form-label.required::before { content: '* '; color: #FF6B35; }
+  .form-value { font-size: 14px; color: #bbb; display: flex; align-items: center; gap: 4px; }
+  .form-value.filled { color: #333; }
+
+  /* 美团数据授权 */
+  .auth-card { background: linear-gradient(135deg, #FF6B35, #FF8C42); border-radius: 16px; padding: 16px; margin-bottom: 12px; }
+  .auth-card h4 { color: #fff; font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+  .auth-card p { color: rgba(255,255,255,0.85); font-size: 12px; line-height: 1.6; margin-bottom: 14px; }
+  .auth-items { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .auth-item { background: rgba(255,255,255,0.2); color: #fff; font-size: 11px; padding: 4px 10px; border-radius: 10px; }
+  .auth-btn { background: #fff; color: #FF6B35; border: none; border-radius: 20px; padding: 10px 24px; font-size: 14px; font-weight: 700; cursor: pointer; }
+
+  /* AI估值结果 */
+  .valuation-result { background: #fff; border-radius: 16px; padding: 16px; margin-bottom: 12px; display: none; }
+  .valuation-result.show { display: block; }
+  .val-result-header { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+  .val-result-header span { font-size: 15px; font-weight: 700; color: #1a1a1a; }
+  .val-result-price { text-align: center; padding: 16px; background: linear-gradient(135deg, #667eea, #764ba2); border-radius: 14px; margin-bottom: 14px; }
+  .val-result-price .label { color: rgba(255,255,255,0.8); font-size: 12px; margin-bottom: 6px; }
+  .val-result-price .price { color: #fff; font-size: 28px; font-weight: 800; }
+  .val-result-price .sub { color: rgba(255,255,255,0.7); font-size: 11px; margin-top: 4px; }
+  .val-factors { display: flex; flex-direction: column; gap: 8px; }
+  .val-factor-item { display: flex; justify-content: space-between; align-items: center; }
+  .val-factor-name { font-size: 13px; color: #666; }
+  .val-factor-score { font-size: 13px; font-weight: 700; }
+  .val-factor-score.high { color: #27AE60; }
+  .val-factor-score.mid { color: #F39C12; }
+  .val-factor-score.low { color: #E74C3C; }
+
+  /* ===== 底部导航 ===== */
+  .tab-bar { position: absolute; bottom: 0; left: 0; right: 0; height: 80px; background: #fff; border-top: 1px solid #f0f0f0; display: flex; align-items: flex-start; padding-top: 8px; z-index: 100; }
+  .tab-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; padding: 4px 0; }
+  .tab-icon { font-size: 22px; line-height: 1; }
+  .tab-label { font-size: 10px; color: #bbb; font-weight: 500; }
+  .tab-item.active .tab-label { color: #FF6B35; }
+  .tab-item.active .tab-icon { filter: none; }
+  .tab-center { position: relative; }
+  .tab-center-btn { width: 52px; height: 52px; background: linear-gradient(135deg, #FF6B35, #FF8C42); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 26px; margin-top: -20px; box-shadow: 0 4px 15px rgba(255,107,53,0.5); }
+
+  /* 消息提示 */
+  .toast { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0.8); background: rgba(0,0,0,0.75); color: #fff; padding: 12px 24px; border-radius: 25px; font-size: 14px; z-index: 999; opacity: 0; transition: all 0.3s; pointer-events: none; backdrop-filter: blur(10px); }
+  .toast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+
+  /* 加载动画 */
+  .loading-dots { display: flex; gap: 6px; justify-content: center; padding: 20px; }
+  .loading-dot { width: 8px; height: 8px; border-radius: 50%; background: #FF6B35; animation: bounce 1.2s infinite; }
+  .loading-dot:nth-child(2) { animation-delay: 0.2s; }
+  .loading-dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce { 0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; } 40% { transform: scale(1); opacity: 1; } }
+
+  /* 页面过渡 */
+  .page { animation: none; }
+  .page.slide-in { animation: slideIn 0.3s ease; }
+  @keyframes slideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
+
+  /* 响应式：小屏幕直接全屏 */
+  @media (max-width: 430px) {
+    body { background: #f5f5f5; align-items: flex-start; }
+    .phone-shell { width: 100vw; height: 100vh; border-radius: 0; padding: 0; box-shadow: none; }
+    .phone-screen { border-radius: 0; }
+    .notch { display: none; }
+    .detail-footer { width: 100vw; }
+  }
+</style>
+</head>
+<body>
+
+<div class="phone-shell">
+  <div class="phone-screen">
+    <div class="notch"></div>
+
+    <!-- ===== 启动页 ===== -->
+    <div class="page active" id="page-splash">
+      <div class="splash-logo">
+        <div class="splash-icon">
+          <svg viewBox="0 0 50 50" fill="none">
+            <path d="M10 35 Q25 10 40 35" stroke="white" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+            <circle cx="25" cy="22" r="5" fill="white"/>
+            <path d="M18 38 L25 28 L32 38" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          </svg>
+        </div>
+        <div class="splash-title">餐链</div>
+        <div class="splash-sub">CanChain · 餐饮资产智能流通平台</div>
+        <div class="splash-tagline">美团数据背书 · AI精准撮合 · 全链路服务</div>
+        <div class="splash-dots">
+          <div class="splash-dot active"></div>
+          <div class="splash-dot"></div>
+          <div class="splash-dot"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 首页 ===== -->
+    <div class="page" id="page-home">
+      <div class="home-header">
+        <div class="home-header-top">
+          <div class="home-logo">餐链 <span>CanChain</span></div>
+          <div class="home-avatar" onclick="showToast('个人中心')">👤</div>
+        </div>
+        <div class="home-search" onclick="showToast('搜索门店、区域、业态...')">
+          <span>🔍</span>
+          <span>搜索门店、区域、业态...</span>
+        </div>
+        <div class="home-tabs">
+          <div class="home-tab active" onclick="switchTab(this,'transfer')">转让市场</div>
+          <div class="home-tab" onclick="switchTab(this,'invest')">优质标的</div>
+          <div class="home-tab" onclick="switchTab(this,'brand')">品牌扩张</div>
+        </div>
+      </div>
+
+      <div class="home-body" id="home-body">
+        <!-- AI推荐横幅 -->
+        <div class="ai-banner" onclick="goPage('page-ai')">
+          <div class="ai-banner-icon">🤖</div>
+          <div class="ai-banner-text">
+            <h4>AI为你精准匹配 · 3个新标的</h4>
+            <p>基于你的预算和偏好，今日新增推荐</p>
+          </div>
+          <div class="ai-banner-arrow">›</div>
+        </div>
+
+        <!-- 数据概览 -->
+        <div class="stats-row">
+          <div class="stat-card">
+            <div class="stat-num">1,284</div>
+            <div class="stat-label">在售门店</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num">326</div>
+            <div class="stat-label">本月成交</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num">4.8万</div>
+            <div class="stat-label">平均转让价</div>
+          </div>
+        </div>
+
+        <!-- 门店列表 -->
+        <div class="section-header">
+          <div class="section-title">🔥 热门转让</div>
+          <div class="section-more" onclick="showToast('查看全部')">全部 ›</div>
+        </div>
+
+        <div class="store-card" onclick="goPage('page-detail')">
+          <div class="store-card-img">🍜
+            <div class="store-card-badge"><span class="tag tag-red">急转</span></div>
+            <div class="store-card-ai">🤖 AI估值</div>
+          </div>
+          <div class="store-card-body">
+            <div class="store-card-title">川味面馆·望京店</div>
+            <div class="store-card-meta">
+              <span>🏠 北京·望京</span><div class="dot"></div>
+              <span>68㎡</span><div class="dot"></div>
+              <span>租约剩9个月</span>
+            </div>
+            <div class="store-card-stats">
+              <div class="store-stat">
+                <div class="store-stat-val">8.2万</div>
+                <div class="store-stat-key">月均营业额</div>
+              </div>
+              <div class="store-stat">
+                <div class="store-stat-val">42元</div>
+                <div class="store-stat-key">客单价</div>
+              </div>
+              <div class="store-stat">
+                <div class="store-stat-val">3.8次</div>
+                <div class="store-stat-key">日翻台</div>
+              </div>
+            </div>
+            <div class="store-card-footer">
+              <div>
+                <div class="store-price">5.8万 <span>转让价</span></div>
+              </div>
+              <button class="store-btn" onclick="event.stopPropagation();showToast('已发送意向')">表达意向</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="store-card" onclick="goPage('page-detail')">
+          <div class="store-card-img type2">🧋
+            <div class="store-card-badge"><span class="tag tag-green">优质</span></div>
+            <div class="store-card-ai">🤖 AI估值</div>
+          </div>
+          <div class="store-card-body">
+            <div class="store-card-title">茶饮小铺·三里屯店</div>
+            <div class="store-card-meta">
+              <span>🏠 北京·三里屯</span><div class="dot"></div>
+              <span>35㎡</span><div class="dot"></div>
+              <span>租约剩14个月</span>
+            </div>
+            <div class="store-card-stats">
+              <div class="store-stat">
+                <div class="store-stat-val">12.6万</div>
+                <div class="store-stat-key">月均营业额</div>
+              </div>
+              <div class="store-stat">
+                <div class="store-stat-val">28元</div>
+                <div class="store-stat-key">客单价</div>
+              </div>
+              <div class="store-stat">
+                <div class="store-stat-val">↑15%</div>
+                <div class="store-stat-key">营收趋势</div>
+              </div>
+            </div>
+            <div class="store-card-footer">
+              <div>
+                <div class="store-price">9.2万 <span>转让价</span></div>
+              </div>
+              <button class="store-btn" onclick="event.stopPropagation();showToast('已发送意向')">表达意向</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="store-card" onclick="goPage('page-detail')">
+          <div class="store-card-img type3">🍱
+            <div class="store-card-badge"><span class="tag tag-blue">数据认证</span></div>
+            <div class="store-card-ai">🤖 AI估值</div>
+          </div>
+          <div class="store-card-body">
+            <div class="store-card-title">日式便当·中关村店</div>
+            <div class="store-card-meta">
+              <span>🏠 北京·中关村</span><div class="dot"></div>
+              <span>52㎡</span><div class="dot"></div>
+              <span>租约剩11个月</span>
+            </div>
+            <div class="store-card-stats">
+              <div class="store-stat">
+                <div class="store-stat-val">6.8万</div>
+                <div class="store-stat-key">月均营业额</div>
+              </div>
+              <div class="store-stat">
+                <div class="store-stat-val">38元</div>
+                <div class="store-stat-key">客单价</div>
+              </div>
+              <div class="store-stat">
+                <div class="store-stat-val">2.1次</div>
+                <div class="store-stat-key">日翻台</div>
+              </div>
+            </div>
+            <div class="store-card-footer">
+              <div>
+                <div class="store-price">4.5万 <span>转让价</span></div>
+              </div>
+              <button class="store-btn" onclick="event.stopPropagation();showToast('已发送意向')">表达意向</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="height: 90px;"></div>
+      </div>
+
+      <div class="tab-bar">
+        <div class="tab-item active" onclick="switchMainTab('home')">
+          <div class="tab-icon">🏠</div>
+          <div class="tab-label">首页</div>
+        </div>
+        <div class="tab-item" onclick="switchMainTab('ai')">
+          <div class="tab-icon">🤖</div>
+          <div class="tab-label">AI匹配</div>
+        </div>
+        <div class="tab-item tab-center" onclick="goPage('page-publish')">
+          <div class="tab-center-btn">＋</div>
+          <div class="tab-label" style="color:#FF6B35;font-weight:700;">发布</div>
+        </div>
+        <div class="tab-item" onclick="showToast('消息中心')">
+          <div class="tab-icon">💬</div>
+          <div class="tab-label">消息</div>
+        </div>
+        <div class="tab-item" onclick="showToast('我的')">
+          <div class="tab-icon">👤</div>
+          <div class="tab-label">我的</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 门店详情页 ===== -->
+    <div class="page" id="page-detail">
+      <div class="detail-hero">
+        🍜
+        <div class="detail-back" onclick="goBack()">‹</div>
+        <div class="detail-share" onclick="showToast('已复制分享链接')">⬆</div>
+      </div>
+      <div class="detail-body">
+        <div class="detail-main">
+          <div class="detail-title-row">
+            <div class="detail-title">川味面馆·望京店</div>
+          </div>
+          <div class="detail-tags">
+            <span class="tag tag-red">急转</span>
+            <span class="tag tag-blue">美团数据认证</span>
+            <span class="tag tag-orange">中式快餐</span>
+            <span class="tag tag-gray">68㎡</span>
+          </div>
+          <div class="detail-location">📍 北京市朝阳区望京街道 · 租约剩余9个月</div>
+
+          <!-- AI估值 -->
+          <div class="ai-valuation">
+            <div class="ai-val-header">
+              <span>🤖</span>
+              <span>AI智能估值</span>
+              <div class="ai-val-badge">美团数据驱动</div>
+            </div>
+            <div class="ai-val-price">
+              <span class="range">5.2 ~ 6.5万</span>
+              <span class="unit">参考区间</span>
+            </div>
+            <div class="ai-val-factors">
+              <span class="ai-val-factor">月均营收 ✓</span>
+              <span class="ai-val-factor">商圈热度 ✓</span>
+              <span class="ai-val-factor">租约价值 ✓</span>
+              <span class="ai-val-factor">设备残值 ✓</span>
+            </div>
+          </div>
+
+          <!-- 经营数据 -->
+          <div class="data-section">
+            <div class="data-section-title">📊 经营数据 <span style="font-size:11px;color:#aaa;font-weight:400;">近12个月 · 美团收银真实数据</span></div>
+            <div class="data-grid">
+              <div class="data-item">
+                <div class="data-item-val">8.2万</div>
+                <div class="data-item-key">月均营业额</div>
+              </div>
+              <div class="data-item">
+                <div class="data-item-val up">↑8.3%</div>
+                <div class="data-item-key">营收趋势</div>
+              </div>
+              <div class="data-item">
+                <div class="data-item-val">42元</div>
+                <div class="data-item-key">客单价</div>
+              </div>
+              <div class="data-item">
+                <div class="data-item-val">3.8次</div>
+                <div class="data-item-key">日均翻台</div>
+              </div>
+            </div>
+            <div class="mini-chart">
+              <div class="chart-bars">
+                <div class="chart-bar" style="height:55%"></div>
+                <div class="chart-bar" style="height:62%"></div>
+                <div class="chart-bar" style="height:58%"></div>
+                <div class="chart-bar" style="height:70%"></div>
+                <div class="chart-bar" style="height:65%"></div>
+                <div class="chart-bar" style="height:75%"></div>
+                <div class="chart-bar" style="height:72%"></div>
+                <div class="chart-bar" style="height:80%"></div>
+                <div class="chart-bar" style="height:78%"></div>
+                <div class="chart-bar" style="height:85%"></div>
+                <div class="chart-bar" style="height:82%"></div>
+                <div class="chart-bar" style="height:90%"></div>
+              </div>
+              <div class="chart-labels">
+                <span>5月</span><span>7月</span><span>9月</span><span>11月</span><span>1月</span><span>3月</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 商圈分析 -->
+          <div class="data-section">
+            <div class="data-section-title">🗺️ AI商圈分析</div>
+            <div class="circle-score">
+              <div class="score-ring">
+                <svg width="70" height="70" viewBox="0 0 70 70">
+                  <circle cx="35" cy="35" r="28" fill="none" stroke="#f0f0f0" stroke-width="6"/>
+                  <circle cx="35" cy="35" r="28" fill="none" stroke="url(#grad)" stroke-width="6" stroke-dasharray="132 176" stroke-linecap="round"/>
+                  <defs><linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#FF6B35"/><stop offset="100%" stop-color="#FF8C42"/></linearGradient></defs>
+                </svg>
+                <div class="score-text">75</div>
+              </div>
+              <div class="score-detail">
+                <h4>商圈综合评分 · 良好</h4>
+                <p>望京商圈客流稳定，写字楼密集，午餐需求旺盛，竞争强度中等</p>
+              </div>
+            </div>
+            <div class="score-items">
+              <div class="score-item">
+                <div class="score-item-label">客流热度</div>
+                <div class="score-bar-wrap"><div class="score-bar-fill" style="width:82%"></div></div>
+                <div class="score-item-val">82</div>
+              </div>
+              <div class="score-item">
+                <div class="score-item-label">竞争强度</div>
+                <div class="score-bar-wrap"><div class="score-bar-fill" style="width:65%"></div></div>
+                <div class="score-item-val">65</div>
+              </div>
+              <div class="score-item">
+                <div class="score-item-label">租金合理性</div>
+                <div class="score-bar-wrap"><div class="score-bar-fill" style="width:70%"></div></div>
+                <div class="score-item-val">70</div>
+              </div>
+              <div class="score-item">
+                <div class="score-item-label">未来预期</div>
+                <div class="score-bar-wrap"><div class="score-bar-fill" style="width:78%"></div></div>
+                <div class="score-item-val">78</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 营业额预估 -->
+          <div class="data-section">
+            <div class="data-section-title">🔮 接手后营业额预估</div>
+            <div style="background:linear-gradient(135deg,#e8f8f0,#d4f5e5);border-radius:12px;padding:14px;text-align:center;">
+              <div style="font-size:13px;color:#27AE60;margin-bottom:6px;">预计月营业额区间</div>
+              <div style="font-size:26px;font-weight:800;color:#1a1a1a;">7.5 ~ 9.8万</div>
+              <div style="font-size:11px;color:#888;margin-top:6px;">基于商圈数据 + 同业态对标 + 历史趋势综合预测</div>
+            </div>
+            <div style="margin-top:12px;padding:12px;background:#f8f8f8;border-radius:12px;">
+              <div style="font-size:13px;color:#555;line-height:1.8;">
+                📌 预计回本周期：<strong style="color:#FF6B35">8~12个月</strong><br>
+                📌 同商圈同业态均值：<strong>7.2万/月</strong><br>
+                📌 该门店高于均值 <strong style="color:#27AE60">+13.9%</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- 增值服务 -->
+          <div class="data-section">
+            <div class="data-section-title">✨ 增值服务</div>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:12px;background:#f8f8f8;border-radius:12px;cursor:pointer;" onclick="showToast('AI尽调报告：¥3,800')">
+                <div>
+                  <div style="font-size:14px;font-weight:600;color:#1a1a1a;">🔍 AI尽调报告</div>
+                  <div style="font-size:12px;color:#888;margin-top:2px;">深度财务分析 · 风险评估 · 投资建议</div>
+                </div>
+                <div style="font-size:15px;font-weight:700;color:#FF6B35;">¥3,800</div>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:12px;background:#f8f8f8;border-radius:12px;cursor:pointer;" onclick="showToast('经营指导方案：¥1,200')">
+                <div>
+                  <div style="font-size:14px;font-weight:600;color:#1a1a1a;">📋 经营指导方案</div>
+                  <div style="font-size:12px;color:#888;margin-top:2px;">开业清单 · 菜单策略 · 外卖运营</div>
+                </div>
+                <div style="font-size:15px;font-weight:700;color:#FF6B35;">¥1,200</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="height: 20px;"></div>
+        </div>
+      </div>
+
+      <div class="detail-footer">
+        <button class="btn-fav" onclick="showToast('已收藏')">🤍</button>
+        <button class="detail-footer btn-contact" style="position:static;transform:none;width:auto;padding:0 24px;height:48px;border-radius:25px;" onclick="showToast('已发送意向，等待卖家回复')">立即表达意向</button>
+      </div>
+    </div>
+
+    <!-- ===== AI匹配页 ===== -->
+    <div class="page" id="page-ai">
+      <div class="ai-header">
+        <h2>🤖 AI智能匹配</h2>
+        <p>告诉我你的需求，我来帮你找最合适的标的</p>
+      </div>
+
+      <div class="ai-body">
+        <!-- 意向设置 -->
+        <div class="intent-card">
+          <div class="intent-title">📝 我的投资意向</div>
+          <div class="intent-row">
+            <div class="intent-label">预算范围</div>
+            <div class="intent-value">10~30万 ›</div>
+          </div>
+          <div class="intent-row">
+            <div class="intent-label">目标城市</div>
+            <div class="intent-value">北京 ›</div>
+          </div>
+          <div class="intent-row">
+            <div class="intent-label">偏好业态</div>
+            <div class="intent-value"></div>
+          </div>
+          <div class="intent-chips">
+            <div class="intent-chip selected" onclick="toggleChip(this)">中式快餐</div>
+            <div class="intent-chip selected" onclick="toggleChip(this)">茶饮</div>
+            <div class="intent-chip" onclick="toggleChip(this)">日料</div>
+            <div class="intent-chip" onclick="toggleChip(this)">烧烤</div>
+            <div class="intent-chip" onclick="toggleChip(this)">火锅</div>
+            <div class="intent-chip" onclick="toggleChip(this)">西餐</div>
+          </div>
+          <div class="intent-row" style="margin-top:8px;">
+            <div class="intent-label">风险偏好</div>
+            <div class="intent-value"></div>
+          </div>
+          <div class="intent-chips">
+            <div class="intent-chip selected" onclick="toggleChip(this)">稳健型</div>
+            <div class="intent-chip" onclick="toggleChip(this)">成长型</div>
+            <div class="intent-chip" onclick="toggleChip(this)">激进型</div>
+          </div>
+        </div>
+
+        <!-- AI匹配结果 -->
+        <div>
+          <div class="match-header">
+            <h3>为你匹配到 8 个标的</h3>
+            <div class="match-badge">AI推荐</div>
+          </div>
+
+          <div class="match-card" onclick="goPage('page-detail')">
+            <div class="match-card-img">🍜</div>
+            <div class="match-card-body">
+              <div class="match-card-title">川味面馆·望京店</div>
+              <div class="match-card-meta">北京·望京 · 68㎡ · 中式快餐</div>
+              <div class="match-score-row">
+                <div class="match-score-bar"><div class="match-score-fill" style="width:94%"></div></div>
+                <div class="match-score-val">94%匹配</div>
+              </div>
+              <div class="match-card-price">转让价 5.8万</div>
+            </div>
+          </div>
+
+          <div class="match-card" onclick="goPage('page-detail')">
+            <div class="match-card-img t2">🧋</div>
+            <div class="match-card-body">
+              <div class="match-card-title">茶饮小铺·三里屯店</div>
+              <div class="match-card-meta">北京·三里屯 · 35㎡ · 茶饮</div>
+              <div class="match-score-row">
+                <div class="match-score-bar"><div class="match-score-fill" style="width:88%"></div></div>
+                <div class="match-score-val">88%匹配</div>
+              </div>
+              <div class="match-card-price">转让价 9.2万</div>
+            </div>
+          </div>
+
+          <div class="match-card" onclick="goPage('page-detail')">
+            <div class="match-card-img t3">🍱</div>
+            <div class="match-card-body">
+              <div class="match-card-title">日式便当·中关村店</div>
+              <div class="match-card-meta">北京·中关村 · 52㎡ · 日料</div>
+              <div class="match-score-row">
+                <div class="match-score-bar"><div class="match-score-fill" style="width:79%"></div></div>
+                <div class="match-score-val">79%匹配</div>
+              </div>
+              <div class="match-card-price">转让价 4.5万</div>
+            </div>
+          </div>
+
+          <div style="text-align:center;padding:16px;">
+            <button class="btn-outline" onclick="showToast('加载更多推荐...')">查看更多推荐</button>
+          </div>
+        </div>
+
+        <div style="height: 90px;"></div>
+      </div>
+
+      <div class="tab-bar">
+        <div class="tab-item" onclick="switchMainTab('home')">
+          <div class="tab-icon">🏠</div>
+          <div class="tab-label">首页</div>
+        </div>
+        <div class="tab-item active" onclick="switchMainTab('ai')">
+          <div class="tab-icon">🤖</div>
+          <div class="tab-label">AI匹配</div>
+        </div>
+        <div class="tab-item tab-center" onclick="goPage('page-publish')">
+          <div class="tab-center-btn">＋</div>
+          <div class="tab-label" style="color:#FF6B35;font-weight:700;">发布</div>
+        </div>
+        <div class="tab-item" onclick="showToast('消息中心')">
+          <div class="tab-icon">💬</div>
+          <div class="tab-label">消息</div>
+        </div>
+        <div class="tab-item" onclick="showToast('我的')">
+          <div class="tab-icon">👤</div>
+          <div class="tab-label">我的</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 发布页 ===== -->
+    <div class="page" id="page-publish">
+      <div class="publish-header">
+        <h2>发布门店转让</h2>
+        <p>美团数据一键授权，AI自动生成估值</p>
+      </div>
+
+      <div class="publish-body">
+        <!-- 美团数据授权 -->
+        <div class="auth-card">
+          <h4>🔗 一键授权美团收银数据</h4>
+          <p>授权后，平台将自动读取您的门店经营数据，生成AI估值报告，无需手动填写，买家更信任。</p>
+          <div class="auth-items">
+            <span class="auth-item">营业额数据</span>
+            <span class="auth-item">客单价</span>
+            <span class="auth-item">翻台率</span>
+            <span class="auth-item">外卖占比</span>
+          </div>
+          <button class="auth-btn" onclick="triggerAuth()">立即授权美团收银</button>
+        </div>
+
+        <!-- AI估值结果（授权后显示） -->
+        <div class="valuation-result" id="val-result">
+          <div class="val-result-header">
+            <span>🤖</span>
+            <span>AI估值完成</span>
+            <span class="tag tag-green" style="margin-left:auto;">已认证</span>
+          </div>
+          <div class="val-result-price">
+            <div class="label">AI参考估值区间</div>
+            <div class="price">5.2 ~ 6.5万</div>
+            <div class="sub">基于12个月真实经营数据 · 同商圈对标</div>
+          </div>
+          <div class="val-factors">
+            <div class="val-factor-item">
+              <span class="val-factor-name">月均营业额（8.2万）</span>
+              <span class="val-factor-score high">优秀 ↑</span>
+            </div>
+            <div class="val-factor-item">
+              <span class="val-factor-name">营收趋势（+8.3%）</span>
+              <span class="val-factor-score high">增长 ↑</span>
+            </div>
+            <div class="val-factor-item">
+              <span class="val-factor-name">租约剩余（9个月）</span>
+              <span class="val-factor-score mid">一般 →</span>
+            </div>
+            <div class="val-factor-item">
+              <span class="val-factor-name">商圈热度（望京）</span>
+              <span class="val-factor-score high">良好 ↑</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 基本信息 -->
+        <div class="form-card">
+          <div class="form-title">📋 基本信息</div>
+          <div class="form-row">
+            <div class="form-label required">门店名称</div>
+            <div class="form-value filled">川味面馆·望京店 ›</div>
+          </div>
+          <div class="form-row">
+            <div class="form-label required">门店地址</div>
+            <div class="form-value filled">北京·朝阳·望京 ›</div>
+          </div>
+          <div class="form-row">
+            <div class="form-label required">业态类型</div>
+            <div class="form-value filled">中式快餐 ›</div>
+          </div>
+          <div class="form-row">
+            <div class="form-label required">门店面积</div>
+            <div class="form-value filled">68㎡ ›</div>
+          </div>
+          <div class="form-row">
+            <div class="form-label required">租约剩余</div>
+            <div class="form-value filled">9个月 ›</div>
+          </div>
+        </div>
+
+        <!-- 转让信息 -->
+        <div class="form-card">
+          <div class="form-title">💰 转让信息</div>
+          <div class="form-row">
+            <div class="form-label required">期望转让价</div>
+            <div class="form-value filled">5.8万 ›</div>
+          </div>
+          <div class="form-row">
+            <div class="form-label">是否含设备</div>
+            <div class="form-value filled">含全套设备 ›</div>
+          </div>
+          <div class="form-row">
+            <div class="form-label">是否含装修</div>
+            <div class="form-value filled">含装修 ›</div>
+          </div>
+          <div class="form-row">
+            <div class="form-label">转让原因</div>
+            <div class="form-value">请选择 ›</div>
+          </div>
+        </div>
+
+        <button class="btn-primary" onclick="showToast('发布成功！预计24小时内审核完成')">提交发布</button>
+
+        <div style="height: 30px;"></div>
+      </div>
+    </div>
+
+    <!-- Toast提示 -->
+    <div class="toast" id="toast"></div>
+
+  </div>
+</div>
+
+<script>
+  let currentPage = 'page-splash';
+  let pageHistory = [];
+
+  // 启动页自动跳转
+  setTimeout(() => { goPage('page-home', false); }, 2200);
+
+  function goPage(pageId, pushHistory = true) {
+    const current = document.getElementById(currentPage);
+    const target = document.getElementById(pageId);
+    if (!target) return;
+    if (pushHistory && currentPage !== pageId) pageHistory.push(currentPage);
+    current.classList.remove('active');
+    target.classList.add('active');
+    currentPage = pageId;
+    // 滚动到顶部
+    const scrollable = target.querySelector('.detail-body, .home-body, .ai-body, .publish-body');
+    if (scrollable) scrollable.scrollTop = 0;
+  }
+
+  function goBack() {
+    if (pageHistory.length > 0) {
+      const prev = pageHistory.pop();
+      const current = document.getElementById(currentPage);
+      const target = document.getElementById(prev);
+      current.classList.remove('active');
+      target.classList.add('active');
+      currentPage = prev;
+    }
+  }
+
+  function switchMainTab(tab) {
+    if (tab === 'home') goPage('page-home', false);
+    else if (tab === 'ai') goPage('page-ai', false);
+  }
+
+  function switchTab(el, type) {
+    document.querySelectorAll('.home-tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    showToast(type === 'transfer' ? '转让市场' : type === 'invest' ? '优质标的库' : '品牌扩张');
+  }
+
+  function toggleChip(el) {
+    el.classList.toggle('selected');
+    showToast('偏好已更新，AI重新匹配中...');
+  }
+
+  let authDone = false;
+  function triggerAuth() {
+    if (authDone) { showToast('已授权'); return; }
+    showToast('正在读取美团收银数据...');
+    setTimeout(() => {
+      authDone = true;
+      document.getElementById('val-result').classList.add('show');
+      showToast('✅ 数据授权成功，AI估值已生成！');
+    }, 1800);
+  }
+
+  let toastTimer;
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
+  }
+</script>
+</body>
+</html>
